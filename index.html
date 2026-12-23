@@ -1600,84 +1600,120 @@
       }, 'Desfazer', 6000);
     }
 
-    // Busca priorizando Português (Google Books pt + Open Library por) e capturando páginas
+    // Busca híbrida em paralelo: Google Books (PT + BR) + Open Library (edições em PT e dados de páginas)
     async function searchBooks() {
       const q = document.getElementById('apiQuery').value.trim();
       if (!q) return;
       const resBox = document.getElementById('searchResults');
       resBox.style.display = 'block';
-      resBox.innerHTML = '<div style="padding:12px; font-size:13px; color:#64748B;">Buscando edições em português...</div>';
+      resBox.innerHTML = '<div style="padding:12px; font-size:13px; color:#64748B;">Buscando edições em português e número de páginas...</div>';
 
-      let results = [];
+      const normQ = normalizeText(q);
+      const qWords = normQ.split(/\s+/).filter(Boolean);
 
-      // 1) Google Books restrito ao idioma Português (mais preciso para edições BR e número de páginas)
-      try {
-        const resp = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=pt&printType=books&maxResults=8`);
-        if (resp.ok) {
-          const data = await resp.json();
-          const items = (data.items || []).map(item => {
-            const info = item.volumeInfo || {};
-            const cover = ((info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) || '').replace('http://', 'https://');
-            return {
-              title: info.title || '',
-              author: (info.authors || []).join(', '),
-              pages: info.pageCount || 0,
-              lang: info.language || '',
-              volumeId: item.id || '',
-              cover,
-              source: 'gb'
-            };
-          });
-          // Ordena colocando edições com capa e número de páginas no topo
-          items.sort((a, b) => {
-            const scoreA = (a.lang === 'pt' || a.lang === 'pt-BR' ? 4 : 0) + (a.pages > 0 ? 2 : 0) + (a.cover ? 1 : 0);
-            const scoreB = (b.lang === 'pt' || b.lang === 'pt-BR' ? 4 : 0) + (b.pages > 0 ? 2 : 0) + (b.cover ? 1 : 0);
-            return scoreB - scoreA;
-          });
-          results = items;
+      const safeFetchJson = async (url, timeoutMs = 6000) => {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const r = await fetch(url, { signal: ctrl.signal });
+          if (!r.ok) return null;
+          return await r.json();
+        } catch (e) {
+          return null;
+        } finally {
+          clearTimeout(t);
         }
-      } catch (e) {}
+      };
 
-      // 2) Fallback: Open Library filtrando por idioma português
-      if (!results.length) {
-        try {
-          const resp = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&language=por&limit=8`);
-          if (resp.ok) {
-            const data = await resp.json();
-            results = (data.docs || []).map(d => ({
-              title: d.title || '',
-              author: (d.author_name || []).slice(0, 2).join(', '),
-              pages: d.number_of_pages_median || 0,
-              lang: 'pt',
-              editionKey: (d.edition_key && d.edition_key[0]) || '',
-              cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
-              source: 'ol'
-            }));
-          }
-        } catch (e) {}
+      const gbPtUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&langRestrict=pt&country=BR&printType=books&maxResults=12`;
+      const gbAllUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=10`;
+      const olUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,number_of_pages_median,cover_i,edition_key,language&limit=10`;
+
+      // Dispara todas em paralelo para não ficar lento nem depender só de uma API
+      const [gbPt, gbAll, ol] = await Promise.all([
+        safeFetchJson(gbPtUrl),
+        safeFetchJson(gbAllUrl),
+        safeFetchJson(olUrl)
+      ]);
+
+      const raw = [];
+
+      const pushGbItems = (data) => {
+        if (!data || !Array.isArray(data.items)) return;
+        data.items.forEach(item => {
+          const info = item.volumeInfo || {};
+          if (!info.title) return;
+          const cover = ((info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) || '').replace('http://', 'https://');
+          const pages = Number(info.pageCount || info.printedPageCount || 0);
+          raw.push({
+            title: info.title || '',
+            author: (info.authors || []).join(', '),
+            pages,
+            lang: (info.language || '').toLowerCase(),
+            volumeId: item.id || '',
+            editionKey: '',
+            cover,
+            source: 'gb'
+          });
+        });
+      };
+
+      pushGbItems(gbPt);
+      pushGbItems(gbAll);
+
+      if (ol && Array.isArray(ol.docs)) {
+        ol.docs.forEach(d => {
+          if (!d.title) return;
+          const langs = Array.isArray(d.language) ? d.language.map(l => String(l).toLowerCase()) : [];
+          const hasPt = langs.includes('por') || langs.includes('pt');
+          raw.push({
+            title: d.title || '',
+            author: (d.author_name || []).slice(0, 2).join(', '),
+            pages: Number(d.number_of_pages_median || 0),
+            lang: hasPt ? 'pt' : (langs[0] || ''),
+            volumeId: '',
+            editionKey: (d.edition_key && d.edition_key[0]) || '',
+            cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+            source: 'ol'
+          });
+        });
       }
 
-      // 3) Último fallback: Google Books geral
-      if (!results.length) {
-        try {
-          const resp = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=6`);
-          if (resp.ok) {
-            const data = await resp.json();
-            results = (data.items || []).map(item => {
-              const info = item.volumeInfo || {};
-              return {
-                title: info.title || '',
-                author: (info.authors || []).join(', '),
-                pages: info.pageCount || 0,
-                lang: info.language || '',
-                volumeId: item.id || '',
-                cover: ((info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) || '').replace('http://', 'https://'),
-                source: 'gb'
-              };
-            });
+      // Deduplica por título + autor, preservando o registro mais completo (com PT, páginas e capa)
+      const dedupMap = new Map();
+      const scoreItem = (it) => {
+        const t = normalizeText(it.title);
+        const exact = t === normQ ? 10 : (t.includes(normQ) ? 5 : 0);
+        const wordHits = qWords.filter(w => t.includes(w) || normalizeText(it.author).includes(w)).length;
+        const isPt = it.lang && (it.lang.startsWith('pt') || it.lang === 'por') ? 12 : 0;
+        const hasPages = it.pages > 0 ? 6 : 0;
+        const hasCover = it.cover ? 3 : 0;
+        return exact + wordHits * 2 + isPt + hasPages + hasCover;
+      };
+
+      raw.forEach(it => {
+        const key = `${normalizeText(it.title)}|${normalizeText(it.author)}`;
+        if (!dedupMap.has(key)) {
+          dedupMap.set(key, it);
+        } else {
+          const prev = dedupMap.get(key);
+          // Aproveita páginas e capa se o existente não tiver
+          if (!prev.pages && it.pages) prev.pages = it.pages;
+          if (!prev.cover && it.cover) prev.cover = it.cover;
+          if (!prev.volumeId && it.volumeId) prev.volumeId = it.volumeId;
+          if (!prev.editionKey && it.editionKey) prev.editionKey = it.editionKey;
+          if ((!prev.lang || !prev.lang.startsWith('pt')) && (it.lang && it.lang.startsWith('pt'))) {
+            prev.lang = it.lang;
           }
-        } catch (e) {}
-      }
+          if (scoreItem(it) > scoreItem(prev)) {
+            dedupMap.set(key, { ...prev, ...it, pages: it.pages || prev.pages, cover: it.cover || prev.cover });
+          }
+        }
+      });
+
+      const results = Array.from(dedupMap.values())
+        .sort((a, b) => scoreItem(b) - scoreItem(a))
+        .slice(0, 12);
 
       lastSearchResults = results;
 
@@ -1687,13 +1723,13 @@
       }
 
       resBox.innerHTML = results.map((item, idx) => {
-        const isPt = item.lang && item.lang.toLowerCase().startsWith('pt');
+        const isPt = item.lang && (item.lang.startsWith('pt') || item.lang === 'por');
         return `
           <div class="result-item" onclick="selectBookByIndex(${idx})">
             ${item.cover ? `<img src="${escapeHtml(item.cover)}" loading="lazy" alt="" />` : '<div style="width:38px;height:56px;background:#E2E8F0;border-radius:6px;flex-shrink:0;"></div>'}
             <div>
               <div class="result-title">${escapeHtml(item.title)}${isPt ? '<span class="lang-pill">PT</span>' : ''}</div>
-              <div class="result-sub">${escapeHtml(item.author || 'Autor desconhecido')}${item.pages ? ' • ' + item.pages + ' págs' : ' • págs não informadas'}</div>
+              <div class="result-sub">${escapeHtml(item.author || 'Autor desconhecido')}${item.pages > 0 ? ' • ' + item.pages + ' págs' : ' • buscar págs ao selecionar'}</div>
             </div>
           </div>
         `;
@@ -1718,54 +1754,64 @@
 
       hint.style.display = 'block';
       hint.textContent = 'Buscando número de páginas...';
-      let foundPages = 0;
 
-      // 1) Consulta detalhada do volume no Google Books
+      const safeFetchJson = async (url, timeoutMs = 5000) => {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const r = await fetch(url, { signal: ctrl.signal });
+          if (!r.ok) return null;
+          return await r.json();
+        } catch (e) {
+          return null;
+        } finally {
+          clearTimeout(t);
+        }
+      };
+
+      const candidates = [];
+
+      // 1) Consulta direta do volume no Google Books
       if (info.volumeId) {
-        try {
-          const r = await fetch(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(info.volumeId)}`);
-          if (r.ok) {
-            const d = await r.json();
-            const vi = d.volumeInfo || {};
-            if (vi.pageCount > 0) foundPages = vi.pageCount;
-            else if (vi.printedPageCount > 0) foundPages = vi.printedPageCount;
-          }
-        } catch (e) {}
-      }
-
-      // 2) Consulta na edição específica da Open Library
-      if (!foundPages && info.editionKey) {
-        try {
-          const r = await fetch(`https://openlibrary.org/books/${encodeURIComponent(info.editionKey)}.json`);
-          if (r.ok) {
-            const ed = await r.json();
-            if (ed.number_of_pages > 0) foundPages = ed.number_of_pages;
-          }
-        } catch (e) {}
-      }
-
-      // 3) Fallback por título + autor no Google Books (em PT primeiro, depois geral)
-      if (!foundPages && info.title) {
-        const queries = [
-          `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(info.title + ' ' + (info.author || ''))}&langRestrict=pt&maxResults=5`,
-          `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(info.title + ' ' + (info.author || ''))}&maxResults=5`
-        ];
-        for (const url of queries) {
-          if (foundPages > 0) break;
-          try {
-            const r = await fetch(url);
-            if (r.ok) {
-              const d = await r.json();
-              const withPages = (d.items || []).find(i => i.volumeInfo && (i.volumeInfo.pageCount > 0 || i.volumeInfo.printedPageCount > 0));
-              if (withPages) {
-                foundPages = withPages.volumeInfo.pageCount || withPages.volumeInfo.printedPageCount;
-              }
-            }
-          } catch (e) {}
+        const d = await safeFetchJson(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(info.volumeId)}`);
+        const vi = d && d.volumeInfo;
+        if (vi) {
+          const p = Number(vi.pageCount || vi.printedPageCount || 0);
+          if (p > 0) candidates.push(p);
         }
       }
 
-      if (foundPages > 0) {
+      // 2) Consulta paralela por título + autor em Google Books e Open Library (mediana de páginas)
+      if (!candidates.length) {
+        const query = `${info.title} ${info.author || ''}`.trim();
+        const [gbPt, gbAll, ol, ed] = await Promise.all([
+          safeFetchJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&langRestrict=pt&maxResults=5`),
+          safeFetchJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5`),
+          safeFetchJson(`https://openlibrary.org/search.json?title=${encodeURIComponent(info.title)}&fields=number_of_pages_median&limit=5`),
+          info.editionKey ? safeFetchJson(`https://openlibrary.org/books/${encodeURIComponent(info.editionKey)}.json`) : Promise.resolve(null)
+        ]);
+
+        const collectGb = (data) => {
+          if (!data || !Array.isArray(data.items)) return;
+          data.items.forEach(i => {
+            const p = Number((i.volumeInfo && (i.volumeInfo.pageCount || i.volumeInfo.printedPageCount)) || 0);
+            if (p > 10) candidates.push(p);
+          });
+        };
+        collectGb(gbPt);
+        collectGb(gbAll);
+
+        if (ed && Number(ed.number_of_pages) > 10) candidates.push(Number(ed.number_of_pages));
+        if (ol && Array.isArray(ol.docs)) {
+          ol.docs.forEach(d => {
+            if (Number(d.number_of_pages_median) > 10) candidates.push(Number(d.number_of_pages_median));
+          });
+        }
+      }
+
+      if (candidates.length > 0) {
+        // Pega o primeiro valor válido (mais provável da edição PT) ou mediana se houver vários
+        const foundPages = candidates[0];
         document.getElementById('totalPages').value = foundPages;
         hint.textContent = `${foundPages} págs encontradas`;
       } else {
