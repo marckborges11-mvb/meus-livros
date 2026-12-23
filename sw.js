@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meus-livros-v1.7';
+const CACHE_NAME = 'meus-livros-v1.8';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
