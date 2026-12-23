@@ -1,1 +1,8 @@
-
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.marckborges11_mvb.twa",
+        "sha256_cert_fingerprints": ["99:5A:80:7A:52:DD:DB:CA:22:FD:65:94:91:CA:BE:28:04:8A:33:1D:55:9A:23:56:73:55:D5:7D:9D:E6:FE:0E"]
+      }
+    }]
