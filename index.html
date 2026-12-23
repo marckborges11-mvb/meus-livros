@@ -8,181 +8,590 @@
   <title>Meus Livros</title>
   <style>
     :root {
-      --bg: #F4F6F8;
-      --card: #FFFFFF;
+      --bg: #F1F5F9;
+      --surface: #FFFFFF;
+      --surface-alt: #F8FAFC;
       --text: #0F172A;
       --muted: #64748B;
-      --border: #E5E7EB;
-      --primary: #0F172A;
+      --border: #E2E8F0;
+      --primary: #1E293B;
       --accent: #2563EB;
       --accent-soft: #EFF6FF;
       --success: #16A34A;
+      --success-soft: #DCFCE7;
+      --warning: #F59E0B;
       --danger: #DC2626;
-      --radius: 16px;
+      --danger-soft: #FEE2E2;
+      --radius: 18px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      background: var(--bg); color: var(--text);
-      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
       min-height: 100vh;
     }
 
-    /* Top App Bar */
+    /* Header */
     .topbar {
-      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
-      position: sticky; top: 0; z-index: 30;
-    }
-    .topbar-row { display: flex; justify-content: space-between; align-items: center; }
-    .app-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
-    .app-sub { font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 1px; }
-    .search-pill {
-      margin-top: 10px; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 12px; display: flex; align-items: center; padding: 0 12px; height: 40px;
-    }
-    .search-pill input {
-      border: none; background: transparent; width: 100%; font-size: 14px; color: var(--text); outline: none; margin-left: 8px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
 
-    /* Chips / Filter Bar */
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0F172A, #2563EB);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .app-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .app-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .search-pill {
+      max-width: 600px;
+      margin: 12px auto 0;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      height: 42px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-pill:focus-within {
+      border-color: var(--accent);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .search-pill input {
+      border: none;
+      background: transparent;
+      width: 100%;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      margin-left: 8px;
+    }
+
+    /* Chips */
     .chips {
-      display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 6px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 16px 8px;
+      max-width: 600px;
+      margin: 0 auto;
       scrollbar-width: none;
     }
     .chips::-webkit-scrollbar { display: none; }
-    .chip {
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      white-space: nowrap; cursor: pointer; transition: 0.15s;
-    }
-    .chip.active { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
 
-    .container { padding: 8px 16px; max-width: 600px; margin: 0 auto; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .container {
+      padding: 8px 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
 
     /* KPIs */
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-    .kpi {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px 8px; text-align: center;
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
     }
-    .kpi-val { font-size: 20px; font-weight: 800; color: var(--text); line-height: 1.1; }
-    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.3px; }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+
+    .kpi-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
 
     /* Book Card */
     .book-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px; display: flex; gap: 12px; margin-bottom: 10px;
-      box-shadow: 0 2px 6px rgba(15,23,42,0.03);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      display: flex;
+      gap: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .cover {
-      width: 68px; height: 102px; border-radius: 10px; background: #E2E8F0;
-      object-fit: cover; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; padding: 6px;
-    }
-    .book-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
-    .book-title { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.25; }
-    .book-author { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .meta-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-    .badge {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
-      background: var(--accent-soft); color: var(--accent);
-    }
-    .badge.lido { background: #DCFCE7; color: #15803D; }
-    .badge.lendo { background: #EFF6FF; color: #1D4ED8; }
-    .badge.quero { background: #F1F5F9; color: #475569; }
-    .badge.abandonado { background: #FEE2E2; color: #B91C1C; }
-    .stars { color: #F59E0B; font-size: 13px; letter-spacing: 0.5px; }
 
-    .prog-wrap { margin-top: 8px; }
-    .prog-bar { height: 6px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
-    .prog-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s; }
-    .prog-fill.done { background: var(--success); }
-    .prog-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .book-card:active {
+      transform: scale(0.99);
+    }
+
+    .cover {
+      width: 72px;
+      height: 108px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #E2E8F0, #CBD5E1);
+      object-fit: cover;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      text-align: center;
+      padding: 6px;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+    }
+
+    .book-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .book-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+
+    .book-author {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+    }
+    .badge.lido { background: var(--success-soft); color: #15803D; }
+    .badge.lendo { background: var(--accent-soft); color: #1D4ED8; }
+    .badge.quero { background: #F1F5F9; color: #475569; }
+    .badge.abandonado { background: var(--danger-soft); color: #B91C1C; }
+
+    .stars-display {
+      color: var(--warning);
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .prog-wrap { margin-top: 10px; }
+    .prog-bar {
+      height: 7px;
+      background: #E2E8F0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563EB, #3B82F6);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+    .prog-fill.done {
+      background: linear-gradient(90deg, #16A34A, #22C55E);
+    }
+
+    .prog-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
     .quick-btns { display: flex; gap: 6px; }
     .qbtn {
-      border: 1px solid var(--border); background: var(--bg); color: var(--text);
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
     }
+    .qbtn:active { background: #E2E8F0; }
 
-    .empty { text-align: center; padding: 56px 24px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-    .empty-icon { font-size: 42px; margin-bottom: 10px; opacity: 0.7; }
+    .empty {
+      text-align: center;
+      padding: 58px 24px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .empty-icon { font-size: 40px; margin-bottom: 10px; }
 
     /* Bottom Navigation */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: rgba(255,255,255,0.95); backdrop-filter: blur(12px);
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around;
+      display: flex;
+      justify-content: space-around;
       padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
       z-index: 40;
     }
+
     .nav-btn {
-      background: none; border: none; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px 20px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 24px;
     }
     .nav-btn.active { color: var(--accent); }
     .nav-icon { font-size: 20px; }
 
     /* FAB */
     .fab {
-      position: fixed; right: 18px; bottom: calc(74px + env(safe-area-inset-bottom));
-      width: 56px; height: 56px; border-radius: 18px;
-      background: var(--primary); color: #FFFFFF; border: none;
-      font-size: 28px; box-shadow: 0 8px 22px rgba(15,23,42,0.28);
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; z-index: 35;
+      position: fixed;
+      right: 18px;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0F172A, #2563EB);
+      color: #FFFFFF;
+      border: none;
+      font-size: 28px;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 35;
     }
 
     /* Bottom Sheet Modal */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.5);
-      z-index: 60; display: none; align-items: flex-end; justify-content: center;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
     }
     .modal-bg.open { display: flex; }
-    .modal {
-      background: var(--card); width: 100%; max-width: 600px; max-height: 92vh;
-      overflow-y: auto; border-radius: 24px 24px 0 0;
-      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
-    }
-    .sheet-handle { width: 40px; height: 4px; background: #CBD5E1; border-radius: 99px; margin: 0 auto 14px; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-title { font-size: 18px; font-weight: 800; }
-    .btn-close { background: var(--bg); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; color: var(--muted); cursor: pointer; }
 
-    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 5px; }
-    input, select, textarea {
-      width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px;
-      font-size: 14px; background: var(--bg); color: var(--text); outline: none;
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 26px 26px 0 0;
+      padding: 14px 18px calc(24px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-md);
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); background: #fff; }
-    textarea { min-height: 84px; resize: vertical; }
+
+    .sheet-handle {
+      width: 42px;
+      height: 4px;
+      background: #CBD5E1;
+      border-radius: 99px;
+      margin: 0 auto 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+
+    .btn-close {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 13px 0 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      background: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    textarea { min-height: 86px; resize: vertical; }
+
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     .search-box { display: flex; gap: 8px; }
-    .search-box button { flex-shrink: 0; padding: 0 16px; border: none; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
-    .results-list { margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; max-height: 220px; overflow-y: auto; display: none; background: #fff; }
-    .result-item { display: flex; gap: 10px; padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; align-items: center; }
+    .search-box button {
+      flex-shrink: 0;
+      padding: 0 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .results-list {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-height: 230px;
+      overflow-y: auto;
+      display: none;
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .result-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      align-items: center;
+    }
     .result-item:last-child { border-bottom: none; }
-    .result-item img { width: 38px; height: 56px; object-fit: cover; border-radius: 6px; background: #E2E8F0; flex-shrink: 0; }
+    .result-item:active { background: var(--accent-soft); }
+    .result-item img {
+      width: 38px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #E2E8F0;
+      flex-shrink: 0;
+    }
     .result-title { font-size: 13px; font-weight: 700; color: var(--text); }
     .result-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 14px; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-danger { background: #FEE2E2; color: var(--danger); margin-top: 8px; }
+    /* Estrelas clicáveis */
+    .star-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      height: 44px;
+    }
 
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      line-height: 1;
+      color: #CBD5E1;
+      cursor: pointer;
+      padding: 0 2px;
+      transition: transform 0.1s ease, color 0.1s ease;
+    }
+
+    .star-btn.active {
+      color: var(--warning);
+    }
+
+    .star-btn:active {
+      transform: scale(1.2);
+    }
+
+    .star-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .page-hint {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); margin-top: 8px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
   </style>
 </head>
 <body>
 
   <header class="topbar">
     <div class="topbar-row">
-      <div>
-        <div class="app-title">Meus Livros</div>
-        <div class="app-sub" id="headerSub">Sua estante pessoal</div>
+      <div class="brand">
+        <div class="brand-dot">📚</div>
+        <div>
+          <div class="app-title">Meus Livros</div>
+          <div class="app-sub">Sua estante pessoal</div>
+        </div>
       </div>
     </div>
     <div class="search-pill" id="localSearchWrap">
@@ -216,7 +625,7 @@
     <div class="container">
       <div class="panel">
         <h2 style="font-size:16px; margin-bottom:6px;">Backup dos Dados</h2>
-        <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+        <p style="font-size:13px; color:var(--muted); margin-bottom:12px; line-height:1.5;">
           Exporte seus livros e anotações em JSON ou restaure quando trocar de aparelho.
         </p>
         <button class="btn btn-primary" onclick="exportBackup()">Exportar Backup (JSON)</button>
@@ -281,26 +690,22 @@
         <div>
           <label>Total de páginas</label>
           <input type="number" id="totalPages" min="0" value="0" />
+          <div class="page-hint" id="pageHint">Buscando páginas...</div>
         </div>
       </div>
 
-      <div class="row">
-        <div>
-          <label>Avaliação</label>
-          <select id="rating">
-            <option value="0">Sem nota</option>
-            <option value="1">1 estrela</option>
-            <option value="2">2 estrelas</option>
-            <option value="3">3 estrelas</option>
-            <option value="4">4 estrelas</option>
-            <option value="5">5 estrelas</option>
-          </select>
-        </div>
-        <div>
-          <label>URL da capa</label>
-          <input type="text" id="coverUrl" placeholder="Preenchida pela busca" />
-        </div>
+      <label>Avaliação</label>
+      <div class="star-picker" id="starPicker">
+        <button type="button" class="star-btn" data-val="1" onclick="setRating(1)">★</button>
+        <button type="button" class="star-btn" data-val="2" onclick="setRating(2)">★</button>
+        <button type="button" class="star-btn" data-val="3" onclick="setRating(3)">★</button>
+        <button type="button" class="star-btn" data-val="4" onclick="setRating(4)">★</button>
+        <button type="button" class="star-btn" data-val="5" onclick="setRating(5)">★</button>
+        <span class="star-text" id="starText">Sem nota</span>
       </div>
+
+      <label>URL da capa</label>
+      <input type="text" id="coverUrl" placeholder="Preenchida pela busca" />
 
       <label>Citações & Anotações</label>
       <textarea id="notes" placeholder="Trechos marcantes, aprendizados práticos..."></textarea>
@@ -318,6 +723,7 @@
     const STORAGE_KEY = 'meus_livros_v1';
     let books = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentFilter = 'todos';
+    let selectedRating = 0;
 
     const STATUS_LABEL = {
       lendo: 'Lendo',
@@ -328,6 +734,23 @@
 
     function persist() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    }
+
+    function setRating(val) {
+      // Se tocar na mesma estrela já ativa, zera a nota
+      selectedRating = (selectedRating === val) ? 0 : val;
+      updateStarUI();
+    }
+
+    function updateStarUI() {
+      document.querySelectorAll('#starPicker .star-btn').forEach(btn => {
+        const v = parseInt(btn.dataset.val, 10);
+        btn.classList.toggle('active', v <= selectedRating);
+      });
+      const txt = document.getElementById('starText');
+      txt.textContent = selectedRating === 0
+        ? 'Sem nota'
+        : `${selectedRating} / 5`;
     }
 
     function switchView(view) {
@@ -402,7 +825,7 @@
                 <div class="book-author">${b.author || 'Autor não informado'}</div>
                 <div class="meta-row">
                   <span class="badge ${b.status}">${STATUS_LABEL[b.status]}</span>
-                  ${stars ? `<span class="stars">${stars}</span>` : ''}
+                  ${stars ? `<span class="stars-display">${stars}</span>` : ''}
                 </div>
               </div>
               <div class="prog-wrap">
@@ -424,6 +847,8 @@
     function openModal(id = null) {
       document.getElementById('searchResults').style.display = 'none';
       document.getElementById('apiQuery').value = '';
+      document.getElementById('pageHint').style.display = 'none';
+
       if (id) {
         const b = books.find(x => x.id === id);
         if (!b) return;
@@ -434,7 +859,7 @@
         document.getElementById('status').value = b.status;
         document.getElementById('currentPage').value = b.currentPage || 0;
         document.getElementById('totalPages').value = b.totalPages || 0;
-        document.getElementById('rating').value = b.rating || 0;
+        selectedRating = b.rating || 0;
         document.getElementById('coverUrl').value = b.coverUrl || '';
         document.getElementById('notes').value = b.notes || '';
         document.getElementById('btnDelete').style.display = 'block';
@@ -446,11 +871,12 @@
         document.getElementById('status').value = 'quero';
         document.getElementById('currentPage').value = 0;
         document.getElementById('totalPages').value = 0;
-        document.getElementById('rating').value = 0;
+        selectedRating = 0;
         document.getElementById('coverUrl').value = '';
         document.getElementById('notes').value = '';
         document.getElementById('btnDelete').style.display = 'none';
       }
+      updateStarUI();
       document.getElementById('bookModal').classList.add('open');
     }
 
@@ -470,7 +896,7 @@
         status: document.getElementById('status').value,
         currentPage: parseInt(document.getElementById('currentPage').value || '0', 10),
         totalPages: parseInt(document.getElementById('totalPages').value || '0', 10),
-        rating: parseInt(document.getElementById('rating').value || '0', 10),
+        rating: selectedRating,
         coverUrl: document.getElementById('coverUrl').value.trim(),
         notes: document.getElementById('notes').value.trim()
       };
@@ -508,7 +934,7 @@
 
       let results = [];
 
-      // 1) Tenta Open Library (gratuita e sem bloqueio de chave)
+      // 1) Open Library
       try {
         const resp = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`);
         if (resp.ok) {
@@ -517,12 +943,14 @@
             title: d.title || '',
             author: (d.author_name || []).slice(0, 2).join(', '),
             pages: d.number_of_pages_median || 0,
+            workKey: d.key || '',
+            editionKey: (d.edition_key && d.edition_key[0]) || '',
             cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : ''
           }));
         }
       } catch (e) {}
 
-      // 2) Plano B: Google Books
+      // 2) Fallback: Google Books
       if (!results.length) {
         try {
           const resp = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=6`);
@@ -534,6 +962,8 @@
                 title: info.title || '',
                 author: (info.authors || []).join(', '),
                 pages: info.pageCount || 0,
+                workKey: '',
+                editionKey: '',
                 cover: ((info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) || '').replace('http://', 'https://')
               };
             });
@@ -557,12 +987,52 @@
       `).join('');
     }
 
-    function selectBook(info) {
+    async function selectBook(info) {
       document.getElementById('title').value = info.title;
       document.getElementById('author').value = info.author;
       document.getElementById('totalPages').value = info.pages || 0;
       document.getElementById('coverUrl').value = info.cover || '';
       document.getElementById('searchResults').style.display = 'none';
+
+      const hint = document.getElementById('pageHint');
+      if (!info.pages || info.pages === 0) {
+        hint.style.display = 'block';
+        hint.textContent = 'Buscando número de páginas...';
+        let foundPages = 0;
+
+        // Tenta edição específica na Open Library
+        if (info.editionKey) {
+          try {
+            const r = await fetch(`https://openlibrary.org/books/${info.editionKey}.json`);
+            if (r.ok) {
+              const ed = await r.json();
+              if (ed.number_of_pages) foundPages = ed.number_of_pages;
+            }
+          } catch (e) {}
+        }
+
+        // Se ainda não achou, tenta consulta rápida no Google Books pelo título + autor
+        if (!foundPages && info.title) {
+          try {
+            const q = encodeURIComponent(`${info.title} ${info.author || ''}`.trim());
+            const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=3`);
+            if (r.ok) {
+              const d = await r.json();
+              const withPages = (d.items || []).find(i => i.volumeInfo && i.volumeInfo.pageCount > 0);
+              if (withPages) foundPages = withPages.volumeInfo.pageCount;
+            }
+          } catch (e) {}
+        }
+
+        if (foundPages > 0) {
+          document.getElementById('totalPages').value = foundPages;
+          hint.textContent = `${foundPages} págs encontradas`;
+        } else {
+          hint.textContent = 'Páginas não informadas na base';
+        }
+      } else {
+        hint.style.display = 'none';
+      }
     }
 
     function exportBackup() {
